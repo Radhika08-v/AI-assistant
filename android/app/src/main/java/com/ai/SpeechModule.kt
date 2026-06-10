@@ -32,12 +32,23 @@ class SpeechModule(private val reactContext: ReactApplicationContext) :
 
         currentActivity.runOnUiThread {
             speechRecognizer?.destroy()
-            speechRecognizer = SpeechRecognizer.createSpeechRecognizer(reactContext)
+            speechRecognizer = null
+
+            // ✅ currentActivity pass karo reactContext nahi
+            speechRecognizer = SpeechRecognizer.createSpeechRecognizer(currentActivity)
+
+            if (!SpeechRecognizer.isRecognitionAvailable(currentActivity)) {
+                val map = Arguments.createMap()
+                map.putString("error", "Speech recognition not available on this device")
+                sendEvent("onSpeechError", map)
+                return@runOnUiThread
+            }
 
             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-US")
                 putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+                putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, reactContext.packageName)
             }
 
             speechRecognizer?.setRecognitionListener(object : RecognitionListener {
@@ -56,8 +67,20 @@ class SpeechModule(private val reactContext: ReactApplicationContext) :
                 }
 
                 override fun onError(error: Int) {
+                    val errorMessage = when (error) {
+                        SpeechRecognizer.ERROR_AUDIO -> "Audio recording error"
+                        SpeechRecognizer.ERROR_CLIENT -> "Client error"
+                        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Insufficient permissions"
+                        SpeechRecognizer.ERROR_NETWORK -> "Network error"
+                        SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "Network timeout"
+                        SpeechRecognizer.ERROR_NO_MATCH -> "No match found"
+                        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "Recognizer busy"
+                        SpeechRecognizer.ERROR_SERVER -> "Server error"
+                        SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "Speech timeout"
+                        else -> "Unknown error: $error"
+                    }
                     val map = Arguments.createMap()
-                    map.putInt("error", error)
+                    map.putString("error", errorMessage)
                     sendEvent("onSpeechError", map)
                     sendEvent("onSpeechEnd", null)
                 }

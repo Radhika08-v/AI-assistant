@@ -19,7 +19,15 @@ const HomeScreen = () => {
   const [loading, setLoading] = useState(false);
 
   const requestPermission = async () => {
-    if (Platform.OS === 'android') {
+  if (Platform.OS === 'android') {
+    try {
+      // Pehle check karo — already granted hai?
+      const alreadyGranted = await PermissionsAndroid.check(
+        PermissionsAndroid.PERMISSIONS.RECORD_AUDIO
+      );
+      if (alreadyGranted) return true;
+
+      // Nahi hai toh request karo
       const granted = await PermissionsAndroid.request(
         PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
         {
@@ -30,9 +38,13 @@ const HomeScreen = () => {
         }
       );
       return granted === PermissionsAndroid.RESULTS.GRANTED;
+    } catch (error) {
+      console.log('Permission error:', error);
+      return false;
     }
-    return true;
-  };
+  }
+  return true;
+};
 
   useEffect(() => {
     const resultSub = speechEmitter.addListener('onSpeechResult', async (e) => {
@@ -131,7 +143,7 @@ const HomeScreen = () => {
                 contentContainerStyle={{ paddingVertical: 16 }}>
                 {messages.map((message, index) => {
                   if (message.role === 'assistant') {
-                    if (message.content.includes('https')) {
+                    if (message.content.includes('https') ||(message.content.startsWith('data:image'))) {
                       return (
                         <View key={index} style={{ flexDirection: 'row', justifyContent: 'flex-start', marginBottom: 12 }}>
                           <View style={{ padding: 8, borderRadius: 12, borderTopLeftRadius: 0, backgroundColor: '#79b0f0' }}>

@@ -1,36 +1,37 @@
-import OpenAI from 'openai';
+import { GoogleGenerativeAI } from '@google/generative-ai';
 
-const openai = new OpenAI({
-  apiKey: '', 
-  dangerouslyAllowBrowser: true,
-});
+const GEMINI_API_KEY = '';//add api key
+const genAI = new GoogleGenerativeAI(GEMINI_API_KEY);
 
-
+// Text Generation
 export const fetchAIResponse = async (messages) => {
   try {
-    const response = await openai.chat.completions.create({
-      model: 'gpt-4o',
-      messages: messages,
-      max_tokens: 1000,
-    });
-    return response.choices[0].message.content;
+    const model = genAI.getGenerativeModel({ model: 'gemini-3.5-flash' });
+
+    const history = messages.slice(0, -1).map(m => ({
+      role: m.role === 'assistant' ? 'model' : 'user',
+      parts: [{ text: m.content }],
+    }));
+
+    const chat = model.startChat({ history });
+    const lastMessage = messages[messages.length - 1].content;
+    const result = await chat.sendMessage(lastMessage);
+
+    return result.response.text();
   } catch (error) {
-    console.log('OpenAI Error:', error);
-    return 'Error, try again.';
+    console.error('Gemini text error:', error);
+    return 'Sorry, Error. Try again!';
   }
 };
 
+// Free Image Generation
 export const generateImage = async (prompt) => {
   try {
-    const response = await openai.images.generate({
-      model: 'dall-e-3',
-      prompt: prompt,
-      n: 1,
-      size: '1024x1024',
-    });
-    return response.data[0].url;
+    const encodedPrompt = encodeURIComponent(prompt);
+    const imageUrl = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=512&height=512&nologo=true&model=flux`;
+    return imageUrl;
   } catch (error) {
-    console.log('Image Error:', error);
+    console.error('Image generation error:', error);
     return null;
   }
 };
