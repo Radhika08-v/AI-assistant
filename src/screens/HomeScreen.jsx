@@ -8,7 +8,7 @@ import { widthPercentageToDP as wp, heightPercentageToDP as hp } from 'react-nat
 import { ScrollView } from 'react-native-gesture-handler';
 import Features from '../../src/components/features';
 import { dummyMessages } from '../../src/constants/index';
-import { fetchAIResponse, generateImage, } from '../../src/api/openai';
+import { fetchAIResponse, generateImage, } from '../api/ai';
 
 const { SpeechModule } = NativeModules;
 const speechEmitter = new NativeEventEmitter(SpeechModule);
